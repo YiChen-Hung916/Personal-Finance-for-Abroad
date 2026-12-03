@@ -463,6 +463,16 @@ function transactionCardHtml({
   const isRefund =
     transaction.type === 'refund';
 
+  const depositAmount =
+    Number(
+      transaction.source?.deposit?.amount || 0
+    );
+
+  const hasDeposit =
+    transaction.type === 'receipt' &&
+    Number.isFinite(depositAmount) &&
+    depositAmount > 0;
+
 
   const typeText =
     isRefund
@@ -528,6 +538,36 @@ function transactionCardHtml({
 
         <strong>
           ${escapeHtml(amountText)}
+
+          ${
+            hasDeposit
+              ? `
+                  <span
+                    class="muted"
+                    style="
+                      display: block;
+                      margin-top: 4px;
+                      font-size: 0.82rem;
+                      font-weight: normal;
+                    "
+                  >
+                    ${
+                      lang === 'zh-TW'
+                        ? '押金'
+                        : 'Deposit'
+                    }：
+
+                    ${escapeHtml(
+                      formatMoney(
+                        depositAmount,
+                        transaction.currency
+                      )
+                    )}
+                  </span>
+                `
+              : ''
+          }
+
         </strong>
 
         ${
