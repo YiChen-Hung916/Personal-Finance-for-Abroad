@@ -454,6 +454,20 @@ export function populateReceiptDraft({
       receipt.fees || 0
     );
 
+  const depositInput =
+    document.querySelector(
+      '#receiptDepositAmount'
+    );
+
+  if (depositInput) {
+
+    depositInput.value =
+      Number(receipt.deposit?.amount || 0) > 0
+        ? Number(receipt.deposit.amount)
+        : '';
+
+  }
+
 
   // ====================================================
   // Items
