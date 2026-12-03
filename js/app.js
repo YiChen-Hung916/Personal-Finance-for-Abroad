@@ -2845,6 +2845,13 @@ function dashboardConfirmationCardHtml(
   receipt
 ) {
 
+  const depositAmount =
+    Number(receipt.deposit?.amount || 0);
+
+  const hasDeposit =
+    Number.isFinite(depositAmount) &&
+    depositAmount > 0;
+
   const reminderClass =
     getPendingReminderClass(
       receipt.daysWaiting
@@ -2980,6 +2987,69 @@ function dashboardConfirmationCardHtml(
       </div>
 
 
+      ${
+        hasDeposit
+          ? `
+            <div
+              class="muted"
+              style="
+                margin:6px 0 10px;
+                line-height:1.7;
+              "
+            >
+
+              <div>
+
+                ${
+                  lang === 'zh-TW'
+                    ? '實際消費金額'
+                    : 'Actual Expense'
+                }：
+
+                ${money(
+                  receipt.total || 0,
+                  expectedCurrency
+                )}
+
+              </div>
+
+              <div>
+
+                ${
+                  lang === 'zh-TW'
+                    ? '押金'
+                    : 'Deposit'
+                }：
+
+                ${money(
+                  depositAmount,
+                  receipt.currency || expectedCurrency
+                )}
+
+              </div>
+
+              <div>
+
+                ${
+                  lang === 'zh-TW'
+                    ? '含押金合計'
+                    : 'Total Including Deposit'
+                }：
+
+                ${money(
+                  Number(receipt.total || 0) +
+                  depositAmount,
+                  receipt.currency || expectedCurrency
+                )}
+
+              </div>
+
+            </div>
+          `
+          : ''
+      }
+
+
       <div class="field">
 
         <span class="field-label">
@@ -3086,6 +3156,79 @@ function dashboardConfirmationCardHtml(
 </div>
 
 
+${
+        hasDeposit
+          ? `
+            <div class="field">
+
+              <p class="muted">
+
+                ${
+                  lang === 'zh-TW'
+                    ? '金額是否相符，請以不含押金的實際消費金額為準。'
+                    : 'Confirm the actual expense amount, excluding the deposit.'
+                }
+
+              </p>
+
+              <span class="field-label">
+
+                ${
+                  lang === 'zh-TW'
+                    ? '押金是否已退回？'
+                    : 'Has the deposit been returned?'
+                }
+
+                (${money(
+                  depositAmount,
+                  receipt.currency || expectedCurrency
+                )})
+
+                <sup class="required-mark">*</sup>
+
+              </span>
+
+
+              <label class="confirmation-choice">
+
+                <input
+                  type="radio"
+                  class="dashboard-deposit-return"
+                  name="dashboard-deposit-${receiptId}"
+                  value="returned"
+                >
+
+                ${
+                  lang === 'zh-TW'
+                    ? '已退回'
+                    : 'Returned'
+                }
+
+              </label>
+
+
+              <label class="confirmation-choice">
+
+                <input
+                  type="radio"
+                  class="dashboard-deposit-return"
+                  name="dashboard-deposit-${receiptId}"
+                  value="not_returned"
+                >
+
+                ${
+                  lang === 'zh-TW'
+                    ? '未退回'
+                    : 'Not Returned'
+                }
+
+              </label>
+
+            </div>
+          `
+          : ''
+      }
+      
 <div
   class="dashboard-reference-rate"
   hidden
@@ -3335,6 +3478,34 @@ function bindDashboardConfirmationEvents(
           }
 
 
+          const hasDeposit =
+            Number(receipt.deposit?.amount || 0) > 0;
+
+          const depositChoice =
+            card.querySelector(
+              '.dashboard-deposit-return:checked'
+            );
+
+          if (
+            hasDeposit &&
+            !depositChoice
+          ) {
+
+            alert(
+              lang === 'zh-TW'
+                ? '請確認押金是否已退回。'
+                : 'Please confirm whether the deposit has been returned.'
+            );
+
+            return;
+
+          }
+
+          const depositReturnStatus =
+            hasDeposit
+              ? depositChoice.value
+              : null;
+          
           submitMatchButton.disabled =
             true;
 
@@ -3356,7 +3527,10 @@ function bindDashboardConfirmationEvents(
                 currencyChoice.value,
 
               amountMatchStatus:
-                'match'
+                'match',
+
+              depositReturnStatus
+
             });
 
 
@@ -3421,14 +3595,25 @@ function bindDashboardConfirmationEvents(
           }
 
 
+          const depositChoice =
+            card.querySelector(
+              '.dashboard-deposit-return:checked'
+            );
+
+
           sessionStorage.setItem(
             `confirmation-draft-${receipt.id}`,
             JSON.stringify({
+
               notificationCurrencyType:
                 currencyChoice.value,
 
               amountMatchStatus:
-                'mismatch'
+                'mismatch',
+
+              depositReturnStatus:
+                depositChoice?.value || null
+
             })
           );
 
