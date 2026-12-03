@@ -513,6 +513,7 @@ export async function saveMyConfirmation({
   receipt,
   notificationCurrencyType,
   amountMatchStatus,
+  depositReturnStatus = null,
   reportedAmount = null,
   reportedCurrency = null,
   notes = ''
@@ -602,6 +603,34 @@ export async function saveMyConfirmation({
 
   const amountMismatch =
     amountMatchStatus === 'mismatch';
+
+  const depositAmount =
+    Number(receipt.deposit?.amount || 0);
+
+  const hasDeposit =
+    Number.isFinite(depositAmount) &&
+    depositAmount > 0;
+
+  if (
+    hasDeposit &&
+    depositReturnStatus !== 'returned' &&
+    depositReturnStatus !== 'not_returned'
+  ) {
+
+    throw new Error(
+      'Deposit return confirmation is required.'
+    );
+
+  }
+
+  const finalDepositReturnStatus =
+    hasDeposit
+      ? depositReturnStatus
+      : null;
+
+  const depositMismatch =
+    hasDeposit &&
+    finalDepositReturnStatus === 'not_returned';
 
 
   let finalReportedAmount;
@@ -717,7 +746,8 @@ const currencyTypeMatchStatus =
 
   const hasMismatch =
     amountMismatch ||
-    currencyTypeMismatch;
+    currencyTypeMismatch ||
+    depositMismatch;
 
 
   const mismatchReasons = [];
@@ -732,6 +762,14 @@ const currencyTypeMatchStatus =
     mismatchReasons.push(
       'currencyType'
     );
+  }
+
+  if (depositMismatch) {
+
+    mismatchReasons.push(
+      'deposit'
+    );
+
   }
 
 
@@ -812,6 +850,18 @@ const currencyTypeMatchStatus =
       amountMismatch,
 
 
+      // Deposit
+      depositAmount:
+        hasDeposit
+          ? depositAmount
+          : null,
+
+      depositReturnStatus:
+        finalDepositReturnStatus,
+
+      depositMismatch,
+
+
       // Currency
       receiptCurrency:
         String(
@@ -875,6 +925,9 @@ const currencyTypeMatchStatus =
     hasMismatch,
     amountMismatch,
     currencyTypeMismatch,
+    depositMismatch,
+    depositReturnStatus:
+      finalDepositReturnStatus,
     mismatchReasons
   };
 }
@@ -1703,6 +1756,26 @@ if (draftRaw) {
 
 
     if (
+      draft.depositReturnStatus === 'returned' ||
+      draft.depositReturnStatus === 'not_returned'
+    ) {
+
+      const depositRadio =
+        restoredCard.querySelector(
+          `.confirmation-deposit-choice[value="${draft.depositReturnStatus}"]`
+        );
+
+      if (depositRadio) {
+
+        depositRadio.checked =
+          true;
+
+      }
+
+    }
+
+    
+    if (
       draft.amountMatchStatus
     ) {
 
@@ -1892,6 +1965,13 @@ function confirmationCardHtml(
       receipt.total || 0
     );
 
+  const depositAmount =
+    Number(receipt.deposit?.amount || 0);
+
+  const hasDeposit =
+    Number.isFinite(depositAmount) &&
+    depositAmount > 0;
+
 
   const currencyOptions =
     getCurrencyOptions(
@@ -1965,7 +2045,15 @@ function confirmationCardHtml(
         <div class="my-confirmation-total">
 
           <div class="muted">
-            Receipt
+            ${
+              hasDeposit
+                ? (
+                    lang === 'zh-TW'
+                      ? '實際消費金額'
+                      : 'Actual Expense'
+                  )
+                : 'Receipt'
+            }
           </div>
 
           <strong>
@@ -1974,6 +2062,44 @@ function confirmationCardHtml(
               expectedCurrency
             )}
           </strong>
+
+          ${
+            hasDeposit
+              ? `
+                <div class="muted"
+                     style="margin-top:6px;">
+
+                  ${
+                    lang === 'zh-TW'
+                      ? '押金'
+                      : 'Deposit'
+                  }：
+
+                  ${formatMoney(
+                    depositAmount,
+                    receipt.currency || expectedCurrency
+                  )}
+
+                </div>
+
+                <div class="muted">
+
+                  ${
+                    lang === 'zh-TW'
+                      ? '含押金合計'
+                      : 'Total Including Deposit'
+                  }：
+
+                  ${formatMoney(
+                    expectedAmount + depositAmount,
+                    receipt.currency || expectedCurrency
+                  )}
+
+                </div>
+              `
+              : ''
+          }
+          
 
           <div
             class="my-confirmation-fx-reference"
@@ -2107,6 +2233,78 @@ function confirmationCardHtml(
         </label>
 
       </div>
+
+
+      ${
+        hasDeposit
+          ? `
+            <div class="field">
+
+              <p class="muted">
+                ${
+                  lang === 'zh-TW'
+                    ? '上述金額是否相符，請以不含押金的實際消費金額為準。'
+                    : 'Confirm the amount based on actual expenses, excluding the deposit.'
+                }
+              </p>
+
+              <span class="field-label">
+
+                ${
+                  lang === 'zh-TW'
+                    ? '押金是否已退回？'
+                    : 'Has the deposit been returned?'
+                }
+
+                (${formatMoney(
+                  depositAmount,
+                  receipt.currency || expectedCurrency
+                )})
+
+                <sup class="required-mark">*</sup>
+
+              </span>
+
+
+              <label class="confirmation-choice">
+
+                <input
+                  type="radio"
+                  class="confirmation-deposit-choice"
+                  name="deposit-${escapeHtml(receipt.id)}"
+                  value="returned"
+                >
+
+                ${
+                  lang === 'zh-TW'
+                    ? '已退回'
+                    : 'Returned'
+                }
+
+              </label>
+
+
+              <label class="confirmation-choice">
+
+                <input
+                  type="radio"
+                  class="confirmation-deposit-choice"
+                  name="deposit-${escapeHtml(receipt.id)}"
+                  value="not_returned"
+                >
+
+                ${
+                  lang === 'zh-TW'
+                    ? '未退回'
+                    : 'Not Returned'
+                }
+
+              </label>
+
+            </div>
+          `
+          : ''
+      }
 
 
       <div
@@ -2310,6 +2508,34 @@ async function submitFullConfirmation({
   const amountMatchStatus =
     selectedChoice.value;
 
+  const hasDeposit =
+    Number(receipt.deposit?.amount || 0) > 0;
+
+  const depositChoice =
+    card.querySelector(
+      '.confirmation-deposit-choice:checked'
+    );
+
+  if (
+    hasDeposit &&
+    !depositChoice
+  ) {
+
+    alert(
+      lang === 'zh-TW'
+        ? '請確認押金是否已退回。'
+        : 'Please confirm whether the deposit has been returned.'
+    );
+
+    return;
+
+  }
+
+  const depositReturnStatus =
+    hasDeposit
+      ? depositChoice.value
+      : null;
+
 
   const notes =
     card
@@ -2422,6 +2648,7 @@ async function submitFullConfirmation({
         receipt,
         notificationCurrencyType,
         amountMatchStatus,
+        depositReturnStatus,
         reportedAmount,
         reportedCurrency,
         notes
