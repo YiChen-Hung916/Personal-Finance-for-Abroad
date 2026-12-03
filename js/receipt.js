@@ -88,6 +88,36 @@ let receiptStores = [];
 let receiptBrands = [];
 let currencyHistory = [];
 
+const DEPOSIT_ELIGIBLE_PRODUCTS = [
+  'Hotel',
+  'Car Rental',
+  '飯店',
+  '酒店',
+  '住宿',
+  '租車'
+];
+
+function isDepositEligibleProduct(productName) {
+
+  const key =
+    normalizeProductKey(productName || '');
+
+  return DEPOSIT_ELIGIBLE_PRODUCTS.some(
+    name => normalizeProductKey(name) === key
+  );
+
+}
+
+function hasDepositEligibleItem() {
+
+  return Array.from(
+    document.querySelectorAll('#items .itemProduct')
+  ).some(input =>
+    isDepositEligibleProduct(input.value)
+  );
+
+}
+
 // ======================================================
 // Public Entry Point
 // ======================================================
@@ -1443,6 +1473,70 @@ if (draftId) {
 
 
       <!-- ============================================== -->
+      <!-- Deposit -->
+      <!-- ============================================== -->
+
+      <div
+        id="receiptDepositSection"
+        class="row"
+        style="display:none;"
+      >
+
+        <label class="field">
+
+          ${
+            lang === 'zh-TW'
+              ? '押金（選填）'
+              : 'Deposit (Optional)'
+          }
+
+          <input
+            id="receiptDepositAmount"
+            type="number"
+            min="0"
+            step="0.01"
+            placeholder="0.00"
+          >
+
+          <small class="muted">
+
+            ${
+              lang === 'zh-TW'
+                ? '押金獨立記錄，不計入實際消費金額。'
+                : 'Deposit is tracked separately and excluded from actual expenses.'
+            }
+
+          </small>
+
+        </label>
+
+
+        <label
+          id="receiptDepositCombinedField"
+          class="field"
+          style="display:none;"
+        >
+
+          ${
+            lang === 'zh-TW'
+              ? '含押金合計'
+              : 'Total Including Deposit'
+          }
+
+          <input
+            id="receiptTotalWithDeposit"
+            type="text"
+            value="0.00"
+            readonly
+          >
+
+        </label>
+
+      </div>
+      
+
+
+      <!-- ============================================== -->
       <!-- Card -->
       <!-- ============================================== -->
 
@@ -1720,7 +1814,8 @@ receiptStoreInput.addEventListener(
   [
     '#receiptDiscount',
     '#receiptTax',
-    '#receiptFees'
+    '#receiptFees',
+    '#receiptDepositAmount'
   ].forEach(selector => {
 
     const element =
@@ -2889,8 +2984,90 @@ function updateReceiptTotal() {
     receiptTotalField.value =
       receiptTotal.toFixed(2);
   }
+
+  updateReceiptDepositUI();
+
 }
 
+
+function updateReceiptDepositUI() {
+
+  const section =
+    document.querySelector(
+      '#receiptDepositSection'
+    );
+
+  const depositInput =
+    document.querySelector(
+      '#receiptDepositAmount'
+    );
+
+  const combinedField =
+    document.querySelector(
+      '#receiptDepositCombinedField'
+    );
+
+  const combinedInput =
+    document.querySelector(
+      '#receiptTotalWithDeposit'
+    );
+
+  const totalInput =
+    document.querySelector(
+      '#receiptTotal'
+    );
+
+  if (
+    !section ||
+    !depositInput ||
+    !combinedField ||
+    !combinedInput ||
+    !totalInput
+  ) {
+    return;
+  }
+
+  const eligible =
+    hasDepositEligibleItem();
+
+  section.style.display =
+    eligible ? '' : 'none';
+
+  depositInput.disabled =
+    !eligible;
+
+  if (!eligible) {
+
+    combinedField.style.display =
+      'none';
+
+    combinedInput.value =
+      '0.00';
+
+    return;
+
+  }
+
+  const deposit =
+    Number(depositInput.value || 0);
+
+  const actualTotal =
+    Number(totalInput.value || 0);
+
+  const validDeposit =
+    Number.isFinite(deposit) &&
+    deposit > 0;
+
+  combinedField.style.display =
+    validDeposit ? '' : 'none';
+
+  combinedInput.value =
+    (
+      actualTotal +
+      (validDeposit ? deposit : 0)
+    ).toFixed(2);
+
+}
 
 
 async function loadForeignCurrencyHistory() {
@@ -3596,7 +3773,57 @@ const promotionRequiredQuantity =
     return;
   }
 
+// ------------------------------------------------------
+  // Deposit Validation
+  // ------------------------------------------------------
 
+  const depositInput =
+    document.querySelector(
+      '#receiptDepositAmount'
+    );
+
+  const depositEligible =
+    meaningfulItems.some(item =>
+      isDepositEligibleProduct(
+        item.product
+      )
+    );
+
+  const depositAmount =
+    depositEligible
+      ? Number(depositInput?.value || 0)
+      : 0;
+
+  if (
+    depositEligible &&
+    (
+      depositInput?.validity.badInput ||
+      !Number.isFinite(depositAmount) ||
+      depositAmount < 0 ||
+      depositInput?.validity.stepMismatch
+    )
+  ) {
+
+    alert(
+      lang === 'zh-TW'
+        ? '請輸入有效的押金金額，最多兩位小數。'
+        : 'Please enter a valid deposit amount with up to two decimal places.'
+    );
+
+    return;
+
+  }
+
+  const depositData =
+    depositAmount > 0
+      ? {
+          amount:
+            Math.round(depositAmount * 100) / 100
+        }
+      : null;
+
+
+  
   // ------------------------------------------------------
   // Required Item Validation
   // ------------------------------------------------------
@@ -4053,6 +4280,9 @@ const promotionRequiredQuantity =
   tax,
   fees,
   total,
+
+  deposit:
+    depositData,
 
   foreignCurrencySettlementOffered,
 
