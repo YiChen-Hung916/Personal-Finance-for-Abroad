@@ -5,11 +5,17 @@ import {
   serverTimestamp
 } from 'https://www.gstatic.com/firebasejs/12.19.0/firebase-firestore.js';
 
+
+import {
+  normalizeProductKey
+} from './products.js';
+
 export function openReceiptAmountEditor({
   db,
   currentUser,
   currentRole,
   receipt,
+  items = [],
   lang = 'zh-TW',
   onSaved
 }) {
@@ -20,6 +26,32 @@ export function openReceiptAmountEditor({
 
   const zh = lang === 'zh-TW';
   const currency = receipt.currency || 'USD';
+
+  const depositEligibleProducts = [
+    'Hotel',
+    'Car Rental',
+    '飯店',
+    '酒店',
+    '住宿',
+    '租車'
+  ];
+
+  const originalDepositAmount =
+    Number(receipt.deposit?.amount || 0);
+
+  const hasExistingDeposit =
+    Number.isFinite(originalDepositAmount) &&
+    originalDepositAmount > 0;
+
+  const canEditDeposit =
+    hasExistingDeposit ||
+    items.some(item =>
+      depositEligibleProducts.some(name =>
+        normalizeProductKey(name) ===
+        normalizeProductKey(item.product || '')
+      )
+    );
+
 
   document.getElementById('receiptAmountEditor')?.remove();
 
@@ -60,9 +92,19 @@ export function openReceiptAmountEditor({
     <h2>${zh ? '編輯金額摘要' : 'Edit Amount Summary'}</h2>
 
     <p>
-      ${zh
-        ? '商品小計會保留原值，僅修改整張收據的折扣、稅及費用。'
-        : 'Item subtotal remains unchanged.'}
+      ${
+        canEditDeposit
+          ? (
+              zh
+                ? '商品小計會保留原值，僅修改整張收據的折扣、稅、費用及押金。'
+                : 'Item subtotal remains unchanged. Edit receipt discount, tax, fees and deposit.'
+            )
+          : (
+              zh
+                ? '商品小計會保留原值，僅修改整張收據的折扣、稅及費用。'
+                : 'Item subtotal remains unchanged.'
+            )
+      }
     </p>
 
     <p>
@@ -106,9 +148,64 @@ export function openReceiptAmountEditor({
     </label>
 
     <p>
-      ${zh ? '更新後總額' : 'Updated Total'}：
+      ${
+        canEditDeposit
+          ? (
+              zh
+                ? '更新後實際消費金額'
+                : 'Updated Actual Expense'
+            )
+          : (
+              zh
+                ? '更新後總額'
+                : 'Updated Total'
+            )
+      }：
       <strong id="editReceiptNewTotal"></strong>
     </p>
+
+    ${
+      canEditDeposit
+        ? `
+            <label class="field">
+              ${zh ? '押金（選填）' : 'Deposit (Optional)'}
+
+              <input
+                id="editReceiptDeposit"
+                type="number"
+                min="0"
+                step="0.01"
+                placeholder="0.00"
+                value="${
+                  hasExistingDeposit
+                    ? money(originalDepositAmount)
+                    : ''
+                }"
+              >
+            </label>
+
+            <p class="muted">
+              ${
+                zh
+                  ? '押金不計入實際支出，清空或輸入 0 可移除押金。'
+                  : 'Deposit is excluded from actual expenses. Clear or enter 0 to remove it.'
+              }
+            </p>
+
+            <p>
+              ${
+                zh
+                  ? '含押金合計'
+                  : 'Total Including Deposit'
+              }：
+
+              <strong
+                id="editReceiptNewTotalWithDeposit"
+              ></strong>
+            </p>
+          `
+        : ''
+    }
 
     <p id="editReceiptAmountError"
        style="color:#b91c1c"></p>
@@ -131,6 +228,10 @@ export function openReceiptAmountEditor({
   const discountInput = field('editReceiptDiscount');
   const taxInput = field('editReceiptTax');
   const feesInput = field('editReceiptFees');
+  const depositInput =
+    field('editReceiptDeposit');
+  const combinedTotalOutput =
+    field('editReceiptNewTotalWithDeposit');
   const totalOutput = field('editReceiptNewTotal');
   const errorOutput = field('editReceiptAmountError');
   const saveButton = field('editReceiptSave');
@@ -158,11 +259,49 @@ export function openReceiptAmountEditor({
       );
     }
 
-    return {
+    const amounts = {
       receiptDiscount: values[0],
       tax: values[1],
       fees: values[2]
     };
+
+
+    if (depositInput) {
+
+      const depositAmount =
+        depositInput.value.trim() === ''
+          ? 0
+          : Number(depositInput.value);
+
+
+      if (
+        depositInput.validity.badInput ||
+        depositInput.validity.stepMismatch ||
+        !Number.isFinite(depositAmount) ||
+        depositAmount < 0
+      ) {
+
+        throw new Error(
+          zh
+            ? '請輸入有效且不小於 0 的押金金額，最多兩位小數。'
+            : 'Enter a valid non-negative deposit with up to two decimal places.'
+        );
+
+      }
+
+
+      amounts.deposit =
+        depositAmount > 0
+          ? {
+              amount:
+                Math.round(depositAmount * 100) / 100
+            }
+          : null;
+
+    }
+
+
+    return amounts;
   }
 
   function calculateTotal(subtotal, amounts) {
@@ -176,26 +315,68 @@ export function openReceiptAmountEditor({
   }
 
   function preview() {
+
     try {
-      const amounts = readAmounts();
+
+      const amounts =
+        readAmounts();
+
+      const actualTotal =
+        calculateTotal(
+          receipt.itemsSubtotal,
+          amounts
+        );
+
 
       totalOutput.textContent =
-        `${currency} ${money(
-          calculateTotal(receipt.itemsSubtotal, amounts)
-        )}`;
+        `${currency} ${money(actualTotal)}`;
+
+
+      if (combinedTotalOutput) {
+
+        const depositAmount =
+          Number(amounts.deposit?.amount || 0);
+
+        combinedTotalOutput.textContent =
+          `${currency} ${money(
+            actualTotal + depositAmount
+          )}`;
+
+      }
+
 
       errorOutput.textContent = '';
-      saveButton.disabled = false;
-    } catch (error) {
-      totalOutput.textContent = '—';
-      errorOutput.textContent = error.message;
-      saveButton.disabled = true;
-    }
-  }
 
-  [discountInput, taxInput, feesInput].forEach(input => {
-    input.addEventListener('input', preview);
-  });
+      saveButton.disabled = false;
+
+
+    } catch (error) {
+
+      totalOutput.textContent = '—';
+
+      if (combinedTotalOutput) {
+        combinedTotalOutput.textContent = '—';
+      }
+
+      errorOutput.textContent = error.message;
+
+      saveButton.disabled = true;
+
+    }
+
+  }
+  
+
+  [
+    discountInput,
+    taxInput,
+    feesInput,
+    depositInput
+  ]
+    .filter(Boolean)
+    .forEach(input => {
+      input.addEventListener('input', preview);
+    });
 
   cancelButton.onclick = () => overlay.remove();
 
