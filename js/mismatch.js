@@ -89,6 +89,18 @@ function getMismatchReasonLabels({
   }
 
 
+  if (
+    confirmation.depositMismatch === true
+  ) {
+
+    reasons.push(
+      lang === 'zh-TW'
+        ? '押金未退回'
+        : 'Deposit not returned'
+    );
+  }
+
+
   return reasons;
 }
 
@@ -1311,12 +1323,47 @@ if (item.type === 'refund') {
         </div>
 
 
-        <strong>
-          ${formatMoney(
-            receipt.total || 0,
-            receiptCurrency
-          )}
-        </strong>
+        <div style="text-align:right;">
+
+          <strong>
+            ${formatMoney(
+              receipt.total || 0,
+              receiptCurrency
+            )}
+          </strong>
+
+
+          ${
+            Number(
+              confirmation.depositAmount ??
+              receipt.deposit?.amount ??
+              0
+            ) > 0
+
+              ? `
+                  <div
+                    class="muted"
+                    style="margin-top:4px;"
+                  >
+
+                    ${
+                      lang === 'zh-TW'
+                        ? '押金'
+                        : 'Deposit'
+                    }：
+
+                    ${formatMoney(
+                      confirmation.depositAmount ??
+                      receipt.deposit?.amount ??
+                      0,
+                      receiptCurrency
+                    )}
+
+                  </div>
+                `
+
+              : ''
+          }
 
       </div>
 
@@ -2204,6 +2251,17 @@ try {
         receipt.total || 0
       );
 
+    const depositAmount =
+      Number(
+        confirmation.depositAmount ??
+        receipt.deposit?.amount ??
+        0
+      );
+
+    const hasDeposit =
+      Number.isFinite(depositAmount) &&
+      depositAmount > 0;
+
 
     const notificationCurrencyType =
       confirmation.notificationCurrencyType;
@@ -2337,14 +2395,76 @@ try {
             </div>
 
 
-            <strong>
+            <div style="text-align:right;">
 
-              ${formatMoney(
-                receiptAmount,
-                receiptCurrency
-              )}
+              ${
+                hasDeposit
+                  ? `
+                      <div class="muted">
 
-            </strong>
+                        ${
+                          lang === 'zh-TW'
+                            ? '實際消費金額'
+                            : 'Actual Expense'
+                        }
+
+                      </div>
+                    `
+                  : ''
+              }
+
+
+              <strong>
+
+                ${formatMoney(
+                  receiptAmount,
+                  receiptCurrency
+                )}
+
+              </strong>
+
+
+              ${
+                hasDeposit
+                  ? `
+                      <div
+                        class="muted"
+                        style="margin-top:6px;"
+                      >
+
+                        ${
+                          lang === 'zh-TW'
+                            ? '押金'
+                            : 'Deposit'
+                        }：
+
+                        ${formatMoney(
+                          depositAmount,
+                          receiptCurrency
+                        )}
+
+                      </div>
+
+
+                      <div class="muted">
+
+                        ${
+                          lang === 'zh-TW'
+                            ? '含押金合計'
+                            : 'Total Including Deposit'
+                        }：
+
+                        ${formatMoney(
+                          receiptAmount + depositAmount,
+                          receiptCurrency
+                        )}
+
+                      </div>
+                    `
+                  : ''
+              }
+
+            </div>
 
           </div>
 
@@ -2444,6 +2564,55 @@ try {
                       reportedAmount,
                       reportedCurrency
                     )}
+
+                  </strong>
+
+                </div>
+              `
+            : ''
+        }
+
+
+        ${
+          hasDeposit
+            ? `
+                <div class="field">
+
+                  <span class="field-label">
+
+                    ${
+                      lang === 'zh-TW'
+                        ? '押金是否已退回'
+                        : 'Deposit Return Status'
+                    }
+
+                  </span>
+
+                  <strong>
+
+                    ${
+                      confirmation.depositReturnStatus === 'returned'
+
+                        ? (
+                            lang === 'zh-TW'
+                              ? '已退回'
+                              : 'Returned'
+                          )
+
+                        : confirmation.depositReturnStatus === 'not_returned'
+
+                          ? (
+                              lang === 'zh-TW'
+                                ? '未退回'
+                                : 'Not Returned'
+                            )
+
+                          : (
+                              lang === 'zh-TW'
+                                ? '尚未回報'
+                                : 'Not Reported'
+                            )
+                    }
 
                   </strong>
 
