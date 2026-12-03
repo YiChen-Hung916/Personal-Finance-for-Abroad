@@ -1332,7 +1332,6 @@ if (item.type === 'refund') {
             )}
           </strong>
 
-
           ${
             Number(
               confirmation.depositAmount ??
@@ -1345,7 +1344,6 @@ if (item.type === 'refund') {
                     class="muted"
                     style="margin-top:4px;"
                   >
-
                     ${
                       lang === 'zh-TW'
                         ? '押金'
@@ -1358,12 +1356,13 @@ if (item.type === 'refund') {
                       0,
                       receiptCurrency
                     )}
-
                   </div>
                 `
 
               : ''
           }
+
+        </div>
 
       </div>
 
