@@ -841,6 +841,13 @@ function renderReceiptDetail({
       .toUpperCase();
 
 
+  const depositAmount =
+    Number(receipt.deposit?.amount || 0);
+
+  const hasDeposit =
+    Number.isFinite(depositAmount) &&
+    depositAmount > 0;
+  
   const expectedCurrency =
     String(
       receipt.expectedSettlementCurrency ||
@@ -1169,9 +1176,17 @@ function renderReceiptDetail({
           <div class="muted">
 
             ${
-              lang === 'zh-TW'
-                ? 'Receipt 總額'
-                : 'Receipt Total'
+              hasDeposit
+                ? (
+                    lang === 'zh-TW'
+                      ? '實際消費金額'
+                      : 'Actual Expense'
+                  )
+                : (
+                    lang === 'zh-TW'
+                      ? 'Receipt 總額'
+                      : 'Receipt Total'
+                  )
             }
 
           </div>
@@ -1185,6 +1200,45 @@ function renderReceiptDetail({
             )}
 
           </strong>
+
+          ${
+            hasDeposit
+              ? `
+                  <div
+                    class="muted"
+                    style="margin-top:8px;"
+                  >
+                    ${
+                      lang === 'zh-TW'
+                        ? '押金'
+                        : 'Deposit'
+                    }：
+
+                    ${formatMoney(
+                      depositAmount,
+                      currency
+                    )}
+                  </div>
+
+                  <div
+                    class="muted"
+                    style="margin-top:4px;"
+                  >
+                    ${
+                      lang === 'zh-TW'
+                        ? '含押金合計'
+                        : 'Total Including Deposit'
+                    }：
+
+                    ${formatMoney(
+                      Number(receipt.total || 0) +
+                      depositAmount,
+                      currency
+                    )}
+                  </div>
+                `
+              : ''
+          }
 
           ${
             fxDisplay
@@ -1498,6 +1552,7 @@ if (
       currentUser,
       currentRole,
       receipt,
+      items,
       lang,
 
       onSaved: async () => {
