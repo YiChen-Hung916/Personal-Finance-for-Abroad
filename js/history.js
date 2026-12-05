@@ -54,6 +54,70 @@ function formatMoney(
 }
 
 
+function getExportCategory(transaction) {
+
+  const source =
+    transaction.source || {};
+
+  const categories =
+    Array.isArray(source.categories)
+      ? source.categories
+          .map(category =>
+            String(category ?? '').trim()
+          )
+          .filter(Boolean)
+      : [];
+
+  if (categories.length > 0) {
+
+    return [...new Set(categories)].join(', ');
+
+  }
+
+  return String(
+    source.category || ''
+  ).trim();
+
+}
+
+
+function getExportDepositAmount(transaction) {
+
+  if (transaction.type !== 'receipt') {
+    return null;
+  }
+
+  const amount =
+    Number(
+      transaction.source?.deposit?.amount || 0
+    );
+
+  return (
+    Number.isFinite(amount) &&
+    amount > 0
+  )
+    ? amount
+    : null;
+
+}
+
+
+function getExportTotalWithDeposit(transaction) {
+
+  const amount =
+    Number(transaction.amount || 0);
+
+  const deposit =
+    getExportDepositAmount(transaction);
+
+  return Math.round(
+    (amount + (deposit ?? 0)) * 100
+  ) / 100;
+
+}
+
+
+
 function getTodayString() {
   const now = new Date();
 
@@ -738,11 +802,17 @@ function exportTransactionsToExcel({
               transaction.amount || 0
             ),
 
+          '押金':
+            getExportDepositAmount(transaction) ?? '',
+
+          '含押金合計':
+            getExportTotalWithDeposit(transaction),
+
           '付款方式':
             paymentMethod,
 
           '分類':
-            source.category || '',
+            getExportCategory(transaction),
 
           '原商品小計':
             Number(
@@ -791,6 +861,28 @@ function exportTransactionsToExcel({
     );
 
 
+  
+  // Format numeric amount columns.
+
+  for (let row = 2; row <= rows.length + 1; row++) {
+
+    ['F', 'G', 'H'].forEach(column => {
+
+      const cell =
+        worksheet[`${column}${row}`];
+
+      if (cell && cell.t === 'n') {
+
+        cell.z = '#,##0.00';
+
+      }
+
+    });
+
+  }
+
+
+
   // ==================================================
   // Column widths
   // ==================================================
@@ -802,7 +894,9 @@ function exportTransactionsToExcel({
     { wch: 24 }, // 商店
     { wch: 22 }, // Branch
     { wch: 10 }, // 幣別
-    { wch: 14 }, // 金額
+    { wch: 14 }, // 最終金額
+    { wch: 14 }, // 押金
+    { wch: 18 }, // 含押金合計
     { wch: 14 }, // 付款方式
     { wch: 18 }, // 分類
     { wch: 16 }, // 原商品小計
@@ -1138,15 +1232,19 @@ pdf.setFont(
 
     date: 14,
 
-    type: 43,
+    type: 39,
 
-    store: 70,
+    store: 60,
 
-    currency: 165,
+    currency: 118,
 
-    amount: 195,
+    amount: 157,
 
-    category: 225,
+    deposit: 183,
+
+    totalWithDeposit: 211,
+
+    category: 217,
 
     payment: 260
 
@@ -1252,7 +1350,22 @@ pdf.setFont(
     pdf.text(
       'Amount',
       columns.amount,
-      headerY
+      headerY,
+      { align: 'right' }
+    );
+
+    pdf.text(
+      'Deposit',
+      columns.deposit,
+      headerY,
+      { align: 'right' }
+    );
+
+    pdf.text(
+      'Total + Dep.',
+      columns.totalWithDeposit,
+      headerY,
+      { align: 'right' }
     );
 
 
@@ -1362,30 +1475,10 @@ pdf.setFont(
       const source =
         transaction.source || {};
 
-
-      // New page if needed
-      if (
-        y >
-        pageHeight - bottomMargin - 6
-      ) {
-
-        addPageNumber();
-
-        pdf.addPage();
-
-        y =
-          drawPageHeader(false);
-
-        pdf.setFontSize(8);
-
-      }
-
-
       const transactionType =
         transaction.type === 'refund'
           ? 'Refund'
           : 'Purchase';
-
 
       const branch =
         source.branch || '';
@@ -1406,7 +1499,20 @@ pdf.setFont(
 
 
       const category =
-        source.category || '';
+        getExportCategory(transaction);
+
+      const depositAmount =
+        getExportDepositAmount(transaction);
+
+      const depositText =
+        depositAmount === null
+          ? ''
+          : depositAmount.toFixed(2);
+
+      const totalWithDepositText =
+        getExportTotalWithDeposit(
+          transaction
+        ).toFixed(2);
 
 
       const paymentMethod =
@@ -1414,6 +1520,66 @@ pdf.setFont(
         transaction.paymentMethod ||
         '';
 
+
+      // Wrap longer text according to available width.
+
+      const storeLines =
+        pdf.splitTextToSize(
+          String(storeAndBranch || ''),
+          54
+        );
+
+      const categoryLines =
+        pdf.splitTextToSize(
+          String(category || ''),
+          39
+        );
+
+      const paymentLines =
+        pdf.splitTextToSize(
+          String(paymentMethod || ''),
+          pageWidth - rightMargin - columns.payment
+        );
+
+
+      // Calculate the required row height.
+
+      const maxLines =
+        Math.max(
+          1,
+          storeLines.length,
+          categoryLines.length,
+          paymentLines.length
+        );
+
+      const lineHeight = 4;
+
+      const rowHeight =
+        Math.max(
+          7,
+          maxLines * lineHeight + 3
+        );
+
+
+      // Start a new page if the entire row cannot fit.
+
+      if (
+        y + rowHeight >
+        pageHeight - bottomMargin
+      ) {
+
+        addPageNumber();
+
+        pdf.addPage();
+
+        y = drawPageHeader(false);
+
+        pdf.setFontSize(8);
+
+      }
+
+
+      // Date
 
       pdf.text(
         safeText(
@@ -1425,6 +1591,8 @@ pdf.setFont(
       );
 
 
+      // Transaction type
+
       pdf.text(
         transactionType,
         columns.type,
@@ -1432,15 +1600,20 @@ pdf.setFont(
       );
 
 
-      pdf.text(
-        safeText(
-          storeAndBranch,
-          42
-        ),
-        columns.store,
-        y
-      );
+      // Store / Branch
 
+      storeLines.forEach((line, index) => {
+
+        pdf.text(
+          line,
+          columns.store,
+          y + index * lineHeight
+        );
+
+      });
+
+
+      // Currency
 
       pdf.text(
         safeText(
@@ -1452,6 +1625,8 @@ pdf.setFont(
       );
 
 
+      // Actual expense
+
       pdf.text(
         amount,
         columns.amount,
@@ -1462,37 +1637,73 @@ pdf.setFont(
       );
 
 
+      // Deposit
+
+      if (depositText !== '') {
+
+        pdf.text(
+          depositText,
+          columns.deposit,
+          y,
+          {
+            align: 'right'
+          }
+        );
+
+      }
+
+
+      // Total including deposit
+
       pdf.text(
-        safeText(
-          category,
-          16
-        ),
-        columns.category,
-        y
+        totalWithDepositText,
+        columns.totalWithDeposit,
+        y,
+        {
+          align: 'right'
+        }
       );
 
 
-      pdf.text(
-        safeText(
-          paymentMethod,
-          14
-        ),
-        columns.payment,
-        y
-      );
+      // Category
 
+      categoryLines.forEach((line, index) => {
+
+        pdf.text(
+          line,
+          columns.category,
+          y + index * lineHeight
+        );
+
+      });
+
+
+      // Payment method
+
+      paymentLines.forEach((line, index) => {
+
+        pdf.text(
+          line,
+          columns.payment,
+          y + index * lineHeight
+        );
+
+      });
+
+
+      // Row separator
 
       pdf.setDrawColor(225);
 
       pdf.line(
         leftMargin,
-        y + 2,
+        y + rowHeight - 5,
         pageWidth - rightMargin,
-        y + 2
+        y + rowHeight - 5
       );
 
 
-      y += 7;
+      y += rowHeight;
 
     }
   );
