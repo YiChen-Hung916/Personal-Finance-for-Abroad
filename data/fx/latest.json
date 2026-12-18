@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
-  "archiveDate": "2026-12-17",
+  "archiveDate": "2026-12-18",
   "homeCurrency": "TWD",
-  "fetchedAt": "2026-12-17T08:44:06Z",
+  "fetchedAt": "2026-12-18T08:38:43Z",
   "rates": {
     "USD": {
       "firstBank": {
@@ -11,18 +11,18 @@
         "sellRate": null,
         "source": "First Bank",
         "rateType": "spot-sell",
-        "fetchedAt": "2026-12-17T08:44:06Z"
+        "fetchedAt": "2026-12-18T08:38:43Z"
       },
       "visa": {
-        "rate": 33.137,
+        "rate": 33.142,
         "source": "Visa",
-        "rateDate": "2026-12-17",
+        "rateDate": "2026-12-18",
         "fallbackUsed": false
       },
       "mastercard": {
-        "rate": 33.1702938,
+        "rate": 33.1590508,
         "source": "Mastercard",
-        "rateDate": "2026-12-17",
+        "rateDate": "2026-12-18",
         "fallbackUsed": false
       },
       "jcb": {
@@ -45,18 +45,18 @@
         "sellRate": null,
         "source": "First Bank",
         "rateType": "spot-sell",
-        "fetchedAt": "2026-12-17T08:44:06Z"
+        "fetchedAt": "2026-12-18T08:38:43Z"
       },
       "visa": {
-        "rate": 0.2049793818,
+        "rate": 0.2057995955,
         "source": "Visa",
-        "rateDate": "2026-12-17",
+        "rateDate": "2026-12-18",
         "fallbackUsed": false
       },
       "mastercard": {
-        "rate": 0.2051982,
+        "rate": 0.2059057,
         "source": "Mastercard",
-        "rateDate": "2026-12-17",
+        "rateDate": "2026-12-18",
         "fallbackUsed": false
       },
       "jcb": {
@@ -79,18 +79,18 @@
         "sellRate": null,
         "source": "First Bank",
         "rateType": "spot-sell",
-        "fetchedAt": "2026-12-17T08:44:06Z"
+        "fetchedAt": "2026-12-18T08:38:43Z"
       },
       "visa": {
-        "rate": 35.7017681115,
+        "rate": 35.5712730386,
         "source": "Visa",
-        "rateDate": "2026-12-17",
+        "rateDate": "2026-12-18",
         "fallbackUsed": false
       },
       "mastercard": {
-        "rate": 35.8338605,
+        "rate": 35.5630794,
         "source": "Mastercard",
-        "rateDate": "2026-12-17",
+        "rateDate": "2026-12-18",
         "fallbackUsed": false
       },
       "jcb": {
@@ -113,18 +113,18 @@
         "sellRate": null,
         "source": "First Bank",
         "rateType": "spot-sell",
-        "fetchedAt": "2026-12-17T08:44:06Z"
+        "fetchedAt": "2026-12-18T08:38:43Z"
       },
       "visa": {
-        "rate": 42.6141393858,
+        "rate": 42.4349743782,
         "source": "Visa",
-        "rateDate": "2026-12-17",
+        "rateDate": "2026-12-18",
         "fallbackUsed": false
       },
       "mastercard": {
-        "rate": 42.6802136,
+        "rate": 42.4369038,
         "source": "Mastercard",
-        "rateDate": "2026-12-17",
+        "rateDate": "2026-12-18",
         "fallbackUsed": false
       },
       "jcb": {
