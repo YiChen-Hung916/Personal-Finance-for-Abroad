@@ -1,0 +1,144 @@
+{
+  "schemaVersion": 1,
+  "archiveDate": "2027-01-02",
+  "homeCurrency": "TWD",
+  "fetchedAt": "2027-01-02T09:28:47Z",
+  "rates": {
+    "USD": {
+      "firstBank": {
+        "rate": null,
+        "buyRate": null,
+        "sellRate": null,
+        "source": "First Bank",
+        "rateType": "spot-sell",
+        "fetchedAt": "2027-01-02T09:28:47Z"
+      },
+      "visa": {
+        "rate": 33.155,
+        "source": "Visa",
+        "rateDate": "2027-01-02",
+        "fallbackUsed": false
+      },
+      "mastercard": {
+        "rate": 33.184,
+        "source": "Mastercard",
+        "rateDate": "2027-01-02",
+        "fallbackUsed": false
+      },
+      "jcb": {
+        "rate": null,
+        "source": null,
+        "rateDate": null,
+        "fallbackUsed": true
+      },
+      "other": {
+        "rate": null,
+        "source": null,
+        "rateDate": null,
+        "fallbackUsed": true
+      }
+    },
+    "JPY": {
+      "firstBank": {
+        "rate": null,
+        "buyRate": null,
+        "sellRate": null,
+        "source": "First Bank",
+        "rateType": "spot-sell",
+        "fetchedAt": "2027-01-02T09:28:47Z"
+      },
+      "visa": {
+        "rate": 0.2044079337,
+        "source": "Visa",
+        "rateDate": "2027-01-02",
+        "fallbackUsed": false
+      },
+      "mastercard": {
+        "rate": 0.2046122,
+        "source": "Mastercard",
+        "rateDate": "2027-01-02",
+        "fallbackUsed": false
+      },
+      "jcb": {
+        "rate": null,
+        "source": null,
+        "rateDate": null,
+        "fallbackUsed": true
+      },
+      "other": {
+        "rate": null,
+        "source": null,
+        "rateDate": null,
+        "fallbackUsed": true
+      }
+    },
+    "EUR": {
+      "firstBank": {
+        "rate": null,
+        "buyRate": null,
+        "sellRate": null,
+        "source": "First Bank",
+        "rateType": "spot-sell",
+        "fetchedAt": "2027-01-02T09:28:47Z"
+      },
+      "visa": {
+        "rate": 35.1840508225,
+        "source": "Visa",
+        "rateDate": "2027-01-02",
+        "fallbackUsed": false
+      },
+      "mastercard": {
+        "rate": 35.2181661,
+        "source": "Mastercard",
+        "rateDate": "2027-01-02",
+        "fallbackUsed": false
+      },
+      "jcb": {
+        "rate": null,
+        "source": null,
+        "rateDate": null,
+        "fallbackUsed": true
+      },
+      "other": {
+        "rate": null,
+        "source": null,
+        "rateDate": null,
+        "fallbackUsed": true
+      }
+    },
+    "GBP": {
+      "firstBank": {
+        "rate": null,
+        "buyRate": null,
+        "sellRate": null,
+        "source": "First Bank",
+        "rateType": "spot-sell",
+        "fetchedAt": "2027-01-02T09:28:47Z"
+      },
+      "visa": {
+        "rate": 42.2228502937,
+        "source": "Visa",
+        "rateDate": "2027-01-02",
+        "fallbackUsed": false
+      },
+      "mastercard": {
+        "rate": 42.2597989,
+        "source": "Mastercard",
+        "rateDate": "2027-01-02",
+        "fallbackUsed": false
+      },
+      "jcb": {
+        "rate": null,
+        "source": null,
+        "rateDate": null,
+        "fallbackUsed": true
+      },
+      "other": {
+        "rate": null,
+        "source": null,
+        "rateDate": null,
+        "fallbackUsed": true
+      }
+    }
+  }
+}
